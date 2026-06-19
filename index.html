@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusChat - Conecte-se pelo ID</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0f0c1b;
+            --bg-sidebar: #151026;
+            --bg-chat: #1a1430;
+            --accent: #8b5cf6;
+            --accent-hover: #a78bfa;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --bubble-in: #241b42;
+            --bubble-out: #8b5cf6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--bg-sidebar);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #2d2254;
+            background-color: var(--bg-sidebar);
+        }
+
+        .my-profile {
+            padding: 20px;
+            background-color: var(--bg-main);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border-bottom: 1px solid #2d2254;
+        }
+
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            width: 55px;
+            height: 55px;
+        }
+
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent);
+            background-color: #333;
+        }
+
+        .avatar-upload {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--accent);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .avatar-upload input {
+            display: none;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-id {
+            font-weight: bold;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .user-status-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed var(--text-muted);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            width: 100%;
+            margin-top: 4px;
+            padding-bottom: 2px;
+        }
+
+        .user-status-input:focus {
+            outline: none;
+            border-bottom: 1px solid var(--accent);
+            color: var(--text-main);
+        }
+
+        .search-add-box {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-add-box input {
+            flex: 1;
+            background-color: var(--bg-main);
+            border: 1px solid #2d2254;
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .search-add-box input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn-add {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-add:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #1f173a;
+            transition: background 0.2s;
+        }
+
+        .chat-item:hover, .chat-item.active {
+            background-color: var(--bg-chat);
+        }
+
+        .chat-item .avatar {
+            width: 45px;
+            height: 45px;
+        }
+
+        /* --- CHAT WINDOW --- */
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-chat);
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid #2d2254;
+        }
+
+        .chat-header .avatar {
+            width: 45px;
+            height: 45px;
+        }
+
+        .chat-header-info h4 {
+            font-size: 1rem;
+        }
+
+        .chat-header-info p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .message-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-image: radial-gradient(#2d2254 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .message {
+            max-width: 65%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .message.in {
+            background-color: var(--bubble-in);
+            align-self: flex-start;
+            border-top-left-radius: 2px;
+        }
+
+        .message.out {
+            background-color: var(--bubble-out);
+            align-self: flex-end;
+            border-top-right-radius: 2px;
+        }
+
+        .message-time {
+            display: block;
+            font-size: 0.7rem;
+            color: #cbbdfa;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .message.in .message-time {
+            color: var(--text-muted);
+        }
+
+        .input-area {
+            padding: 15px 20px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .input-area input {
+            flex: 1;
+            background-color: var(--bg-main);
+            border: 1px solid #2d2254;
+            border-radius: 25px;
+            padding: 12px 20px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn-send {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-send:hover {
+            background-color: var(--accent-hover);
+            transform: scale(1.05);
+        }
+
+        /* Estado Vazio */
+        .empty-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            gap: 15px;
+        }
+
+        .empty-chat i {
+            font-size: 4rem;
+            color: #2d2254;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <aside class="sidebar">
+            <div class="my-profile">
+                <div class="profile-info">
+                    <div class="avatar-wrapper">
+                        <img id="my-avatar" class="avatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" alt="Meu Avatar">
+                        <label class="avatar-upload">
+                            <i class="fas fa-camera"></i>
+                            <input type="file" id="avatar-input" accept="image/*">
+                        </label>
+                    </div>
+                    <div class="user-details">
+                        <div class="user-id" id="my-user-id">@nexus.9951</div>
+                        <input type="text" class="user-status-input" id="my-status" value="Disponível no Nexus" title="Clique para mudar o status">
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-add-box">
+                <input type="text" id="new-user-id" placeholder="Adicionar pelo ID (ex: @user.123)">
+                <button class="btn-add" onclick="addNewContact()"><i class="fas fa-plus"></i></button>
+            </div>
+
+            <div class="chat-list" id="contacts-list">
+                </div>
+        </aside>
+
+        <main class="chat-window" id="chat-window">
+            <div class="empty-chat" id="empty-state">
+                <i class="fas fa-comments"></i>
+                <p>Adicione um ID de usuário para iniciar uma conversa.</p>
+            </div>
+            
+            <div id="active-chat-structure" style="display: none; flex-direction: column; flex: 1;">
+                <div class="chat-header">
+                    <img id="chat-header-avatar" class="avatar" src="" alt="">
+                    <div class="chat-header-info">
+                        <h4 id="chat-header-name">@usuario</h4>
+                        <p id="chat-header-status">Status do usuário</p>
+                    </div>
+                </div>
+
+                <div class="message-container" id="messages-box">
+                    </div>
+
+                <div class="input-area">
+                    <input type="text" id="message-input" placeholder="Digite uma mensagem..." onkeypress="handleKeyPress(event)">
+                    <button class="btn-send" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        // Gerar um ID aleatório para o usuário atual ao entrar
+        const randomId = Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('my-user-id').innerText = `@nexus.${randomId}`;
+
+        // Banco de dados simulado em memória
+        let contacts = [
+            { id: '@cyber.punk', name: '@cyber.punk', avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150', status: 'Modo Foco 🚀', messages: [{text: 'E aí, conseguiu rodar o Nexus?', type: 'in', time: '14:32'}] },
+            { id: '@luna.dev', name: '@luna.dev', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', status: 'Codando em algum lugar...', messages: [] }
+        ];
+
+        let activeContactId = null;
+
+        // Atualizar Foto de Perfil Própria
+        document.getElementById('avatar-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('my-avatar').src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Renderizar Lista de Contatos
+        function renderContacts() {
+            const listContainer = document.getElementById('contacts-list');
+            listContainer.innerHTML = '';
+
+            contacts.forEach(contact => {
+                const lastMsg = contact.messages.length > 0 ? contact.messages[contact.messages.length - 1].text : contact.status;
+                const activeClass = contact.id === activeContactId ? 'active' : '';
+
+                listContainer.innerHTML += `
+                    <div class="chat-item ${activeClass}" onclick="openChat('${contact.id}')">
+                        <img class="avatar" src="${contact.avatar}" alt="">
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <strong style="font-size:0.95rem;">${contact.name}</strong>
+                            </div>
+                            <p style="font-size:0.8rem; color:var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top:3px;">${lastMsg}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Adicionar novo contato por ID
+        function addNewContact() {
+            const input = document.getElementById('new-user-id');
+            let id = input.value.trim();
+
+            if(!id) return;
+            if(!id.startsWith('@')) id = '@' + id;
+
+            // Evitar duplicados
+            if(contacts.some(c => c.id.toLowerCase() === id.toLowerCase())) {
+                alert('Esse ID de usuário já está na sua lista.');
+                return;
+            }
+
+            const newContact = {
+                id: id,
+                name: id,
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', // Avatar padrão
+                status: 'Olá! Estou usando o NexusChat.',
+                messages: []
+            };
+
+            contacts.push(newContact);
+            input.value = '';
+            renderContacts();
+            openChat(id);
+        }
+
+        // Abrir janela de conversa
+        function openChat(id) {
+            activeContactId = id;
+            const contact = contacts.find(c => c.id === id);
+
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('active-chat-structure').style.display = 'flex';
+
+            document.getElementById('chat-header-avatar').src = contact.avatar;
+            document.getElementById('chat-header-name').innerText = contact.name;
+            document.getElementById('chat-header-status').innerText = contact.status;
+
+            renderMessages();
+            renderContacts(); // Atualiza a classe ativa na lista
+        }
+
+        // Renderizar Mensagens da conversa ativa
+        function renderMessages() {
+            const msgBox = document.getElementById('messages-box');
+            msgBox.innerHTML = '';
+            const contact = contacts.find(c => c.id === activeContactId);
+
+            contact.messages.forEach(msg => {
+                msgBox.innerHTML += `
+                    <div class="message ${msg.type}">
+                        ${msg.text}
+                        <span class="message-time">${msg.time}</span>
+                    </div>
+                `;
+            });
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        // Enviar Mensagem
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if(!text || !activeContactId) return;
+
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+            const contact = contacts.find(c => c.id === activeContactId);
+            
+            // Adiciona a mensagem que você enviou
+            contact.messages.push({
+                text: text,
+                type: 'out',
+                time: timeStr
+            });
+
+            input.value = '';
+            renderMessages();
+            renderContacts();
+
+            // Resposta automática simulada (Bot do ecossistema) para demonstração
+            setTimeout(() => {
+                if (activeContactId === contact.id) { // Garante que ainda está no mesmo chat
+                    contact.messages.push({
+                        text: `Olá! Sou uma simulação de resposta do ${contact.name}.`,
+                        type: 'in',
+                        time: timeStr
+                    });
+                    renderMessages();
+                    renderContacts();
+                }
+            }, 1000);
+        }
+
+        function handleKeyPress(e) {
+            if(e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Inicializar
